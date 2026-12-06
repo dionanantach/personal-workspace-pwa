@@ -3,9 +3,9 @@
  * Renders all workspace views in a crisp, monochrome-first editorial SaaS layout.
  */
 
-import { escapeHtml, getHostname, renderMarkdownFragment, safeUrl } from './sanitize.js';
-import { todayIsoDate } from './state.js';
-import { formatClock, TIMER_PRESETS } from './timer.js';
+import { escapeHtml, getHostname, renderMarkdownFragment, safeUrl } from './sanitize.js?v=3';
+import { todayIsoDate } from './state.js?v=3';
+import { formatClock, TIMER_PRESETS } from './timer.js?v=3';
 
 export const NAV_ITEMS = [
   { id: 'overview', label: 'Overview' },

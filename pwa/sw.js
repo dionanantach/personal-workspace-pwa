@@ -1,15 +1,15 @@
-const CACHE_NAME = 'personal-workspace-v2';
+const CACHE_NAME = 'personal-workspace-v3';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './styles/app.css',
-  './js/app.js',
-  './js/api.js',
-  './js/state.js',
-  './js/sanitize.js',
-  './js/ui.js',
-  './js/timer.js',
+  './styles/app.css?v=3',
+  './js/app.js?v=3',
+  './js/api.js?v=3',
+  './js/state.js?v=3',
+  './js/sanitize.js?v=3',
+  './js/ui.js?v=3',
+  './js/timer.js?v=3',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -47,12 +47,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // Navigation requests: network-first with cached index fallback
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+          }
           return response;
         })
         .catch(() => caches.match('./index.html'))
@@ -60,9 +63,15 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      const networkFetch = fetch(request)
+  // Code & stylesheets: network-first so HTML and JS/CSS versions never skew
+  const isCodeOrStyle =
+    url.pathname.endsWith('.js') ||
+    url.pathname.endsWith('.css') ||
+    url.pathname.endsWith('.webmanifest');
+
+  if (isCodeOrStyle) {
+    event.respondWith(
+      fetch(request)
         .then((response) => {
           if (response && response.ok) {
             const copy = response.clone();
@@ -70,9 +79,22 @@ self.addEventListener('fetch', (event) => {
           }
           return response;
         })
-        .catch(() => cached);
+        .catch(() => caches.match(request))
+    );
+    return;
+  }
 
-      return cached || networkFetch;
+  // Static images/icons: cache-first with network fallback
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      if (cached) return cached;
+      return fetch(request).then((response) => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      });
     })
   );
 });

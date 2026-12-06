@@ -6,6 +6,7 @@ import path from 'node:path';
 import { escapeHtml, getHostname, safeUrl } from '../pwa/js/sanitize.js';
 import { isValidGasUrl } from '../pwa/js/api.js';
 import { WorkspaceStore, todayIsoDate } from '../pwa/js/state.js';
+import { NAV_ITEMS, renderMainView, renderNavigation } from '../pwa/js/ui.js';
 
 // Minimal localStorage mock for Node test environment
 const memoryStorage = new Map();
@@ -85,4 +86,39 @@ test('GAS Secrets.gs is gitignored and appsscript.json has webapp config', () =>
   const manifest = JSON.parse(fs.readFileSync('gas/appsscript.json', 'utf8'));
   assert.equal(manifest.runtimeVersion, 'V8');
   assert.equal(Boolean(manifest.webapp), true);
+});
+
+test('index.html contains all required shell IDs and all 6 UI views render without errors', () => {
+  const html = fs.readFileSync('pwa/index.html', 'utf8');
+  const requiredIds = [
+    'main-content', 'breadcrumb-view', 'mobile-drawer', 'drawer-open', 'drawer-close',
+    'sidebar-sync-pill', 'theme-quick-toggle', 'install-pwa-btn', 'toast-region',
+    'task-dialog', 'note-dialog', 'bookmark-dialog', 'habit-dialog',
+    'settings-dialog', 'confirm-dialog', 'command-dialog'
+  ];
+  for (const id of requiredIds) {
+    assert.equal(html.includes(`id="${id}"`), true, `Missing id="${id}" in pwa/index.html`);
+  }
+
+  memoryStorage.clear();
+  const store = new WorkspaceStore();
+  const mainEl = { innerHTML: '', querySelector: () => null };
+  const crumbEl = { textContent: '' };
+  globalThis.CSS = { escape: (s) => String(s) };
+  globalThis.document = {
+    getElementById: (id) => (id === 'main-content' ? mainEl : id === 'breadcrumb-view' ? crumbEl : null),
+    querySelectorAll: () => []
+  };
+
+  for (const nav of NAV_ITEMS) {
+    mainEl.innerHTML = '';
+    renderNavigation(store, nav.id);
+    renderMainView({
+      store,
+      activeView: nav.id,
+      uiState: { taskLayout: 'kanban' },
+      timerState: { mode: 'focus', running: false, remainingSeconds: 1500, totalSeconds: 1500, progress: 0 }
+    });
+    assert.equal(mainEl.innerHTML.length > 100, true, `View ${nav.id} rendered empty`);
+  }
 });

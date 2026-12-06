@@ -4,11 +4,11 @@
  * offline queue flushing, native <dialog> modals & mobile drawer, and service worker registration.
  */
 
-import { checkGasHealth, gasGet, gasPost, isValidGasUrl } from './api.js';
-import { escapeHtml } from './sanitize.js';
-import { createId, todayIsoDate, WorkspaceStore } from './state.js';
-import { FocusTimer, formatClock, TIMER_PRESETS } from './timer.js';
-import { renderMainView, renderNavigation } from './ui.js';
+import { checkGasHealth, gasGet, gasPost, isValidGasUrl } from './api.js?v=3';
+import { escapeHtml } from './sanitize.js?v=3';
+import { createId, todayIsoDate, WorkspaceStore } from './state.js?v=3';
+import { FocusTimer, formatClock, TIMER_PRESETS } from './timer.js?v=3';
+import { renderMainView, renderNavigation } from './ui.js?v=3';
 
 const store = new WorkspaceStore();
 let activeView = 'overview';
@@ -837,7 +837,15 @@ function wireGlobalEvents() {
 // =========================================================================
 function initPwa() {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (hadController && !refreshing) {
+        refreshing = true;
+        window.location.reload();
+      }
+    });
+    navigator.serviceWorker.register('./sw.js').then((reg) => reg.update()).catch(() => {});
   }
 
   const installBtn = document.getElementById('install-pwa-btn');
