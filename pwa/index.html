@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    try {
+      document.querySelector('meta[name="color-scheme"]').content =
+        localStorage.getItem('color-scheme') ?? 'light dark';
+    } catch {}
+  </script>
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="description" content="Personal productivity workspace PWA powered by Google Apps Script, Google Sheets, Calendar, and Gmail.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Personal Workspace</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="./styles/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <!-- Mobile Swipeable Navigation Drawer -->
+  <dialog class="Drawer" id="mobile-drawer" aria-label="Workspace navigation">
+    <div class="Drawer-scroller">
+      <nav class="Drawer-sheet" aria-label="Mobile menu">
+        <div class="drawer-header">
+          <div class="brand-lockup">
+            <img src="./icons/icon.svg" alt="" width="32" height="32" class="brand-icon">
+            <div>
+              <span class="brand-name" data-brand-title>Personal Workspace</span>
+              <span class="brand-sub" data-brand-owner>Dion Ananta</span>
+            </div>
+          </div>
+          <button type="button" id="drawer-close" class="icon-btn" aria-label="Close navigation menu" autofocus>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <ul class="nav-list" data-nav-list></ul>
+        <div class="sidebar-footer">
+          <button type="button" class="btn btn-secondary btn-full" data-action="open-settings">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+            <span>Settings &amp; Sync</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+  </dialog>
+
+  <div class="app-shell">
+    <!-- Desktop Persistent Sidebar -->
+    <aside class="sidebar" aria-label="Workspace navigation">
+      <div class="brand-lockup">
+        <img src="./icons/icon.svg" alt="" width="36" height="36" class="brand-icon">
+        <div class="brand-text">
+          <span class="brand-name" data-brand-title>Personal Workspace</span>
+          <span class="brand-sub" data-brand-owner>Dion Ananta</span>
+        </div>
+      </div>
+
+      <button type="button" class="command-trigger" data-action="open-command">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span>Quick Search…</span>
+        <kbd>⌘K</kbd>
+      </button>
+
+      <nav aria-label="Main sections">
+        <ul class="nav-list" data-nav-list></ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sync-pill" id="sidebar-sync-pill" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span class="sync-label">Local Mode</span>
+        </div>
+        <div class="sidebar-actions-row">
+          <button type="button" class="btn btn-secondary btn-sm" data-action="sync-now" title="Sync with Apps Script">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            <span>Sync</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" data-action="open-settings">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+            <span>Settings</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Area -->
+    <div class="main-column">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" id="drawer-open" class="icon-btn mobile-only" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobile-drawer">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
+          </button>
+          <div>
+            <h1 id="view-title" class="view-title">Overview</h1>
+            <p id="view-subtitle" class="view-subtitle">Your personal command center</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button type="button" class="icon-btn mobile-only" data-action="open-command" aria-label="Search workspace">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          </button>
+
+          <button type="button" id="install-pwa-btn" class="btn btn-secondary btn-sm" hidden>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            <span>Install App</span>
+          </button>
+
+          <button type="button" id="theme-quick-toggle" class="icon-btn" aria-label="Toggle color theme">
+            <span class="theme-icon-light" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            </span>
+            <span class="theme-icon-dark" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+            </span>
+          </button>
+
+          <button type="button" id="primary-cta-btn" class="btn btn-primary btn-sm" data-action="new-task">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            <span>New Task</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="main-content" class="main-content" tabindex="-1"></main>
+    </div>
+  </div>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-bottom-nav" aria-label="Quick tabs">
+    <button type="button" class="bottom-nav-item" data-view-target="overview">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+      <span>Home</span>
+    </button>
+    <button type="button" class="bottom-nav-item" data-view-target="tasks">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <span>Tasks</span>
+    </button>
+    <button type="button" class="bottom-nav-item" data-view-target="notes">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <span>Notes</span>
+    </button>
+    <button type="button" class="bottom-nav-item" data-view-target="focus">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>Focus</span>
+    </button>
+    <button type="button" class="bottom-nav-item" data-view-target="google">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+      <span>Google</span>
+    </button>
+  </nav>
+
+  <!-- Live Toast Region -->
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite"></div>
+
+  <!-- Task Modal Dialog -->
+  <dialog id="task-dialog" class="modal" closedby="any" aria-labelledby="task-dialog-title">
+    <form id="task-form" class="modal-form" novalidate>
+      <div class="modal-header">
+        <h1 id="task-dialog-title" class="modal-title">New Task</h1>
+        <button type="button" class="icon-btn" data-close-dialog="task-dialog" aria-label="Close dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <input type="hidden" name="id" id="task-id">
+      <div class="form-field">
+        <label for="task-title">Task Title <span aria-hidden="true">*</span></label>
+        <input type="text" id="task-title" name="title" required maxlength="140" enterkeyhint="next" autofocus placeholder="e.g., Ship PWA update">
+        <span class="field-error" id="task-title-error"></span>
+      </div>
+      <div class="form-field">
+        <label for="task-desc">Description</label>
+        <textarea id="task-desc" name="description" rows="3" placeholder="Add context, links, or checklist notes…"></textarea>
+      </div>
+      <div class="form-row-2">
+        <div class="form-field">
+          <label for="task-status">Status</label>
+          <select id="task-status" name="status">
+            <option value="todo">To Do</option>
+            <option value="in_progress">In Progress</option>
+            <option value="done">Done</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="task-priority">Priority</label>
+          <select id="task-priority" name="priority">
+            <option value="high">High</option>
+            <option value="medium" selected>Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="form-field">
+          <label for="task-category">Category</label>
+          <input type="text" id="task-category" name="category" list="task-categories" value="Personal" enterkeyhint="next">
+          <datalist id="task-categories">
+            <option value="Work"></option>
+            <option value="Personal"></option>
+            <option value="Dev"></option>
+            <option value="Finance"></option>
+          </datalist>
+        </div>
+        <div class="form-field">
+          <label for="task-due">Due Date</label>
+          <input type="date" id="task-due" name="dueDate">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog="task-dialog">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Task</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Note Modal Dialog -->
+  <dialog id="note-dialog" class="modal modal-lg" closedby="any" aria-labelledby="note-dialog-title">
+    <form id="note-form" class="modal-form" novalidate>
+      <div class="modal-header">
+        <h1 id="note-dialog-title" class="modal-title">New Note</h1>
+        <button type="button" class="icon-btn" data-close-dialog="note-dialog" aria-label="Close dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <input type="hidden" name="id" id="note-id">
+      <div class="form-field">
+        <label for="note-title">Note Title <span aria-hidden="true">*</span></label>
+        <input type="text" id="note-title" name="title" required maxlength="140" enterkeyhint="next" autofocus placeholder="Meeting notes, ideas, or snippets">
+        <span class="field-error" id="note-title-error"></span>
+      </div>
+      <div class="form-row-2">
+        <div class="form-field">
+          <label for="note-tag">Tag</label>
+          <input type="text" id="note-tag" name="tag" value="General" enterkeyhint="next">
+        </div>
+        <div class="form-field">
+          <label for="note-color">Accent</label>
+          <select id="note-color" name="color">
+            <option value="indigo">Indigo</option>
+            <option value="emerald">Emerald</option>
+            <option value="amber">Amber</option>
+            <option value="rose">Rose</option>
+            <option value="slate">Neutral</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-field">
+        <label for="note-content">Markdown Content</label>
+        <textarea id="note-content" name="content" rows="8" aria-describedby="note-md-hint" placeholder="# Heading&#10;- Bullet item&#10;**Bold** or `code`"></textarea>
+        <span class="field-hint" id="note-md-hint">Supports #, -, &gt;, **bold**, *italic*, `code`, and [links](https://...).</span>
+      </div>
+      <div class="checkbox-row">
+        <input type="checkbox" id="note-pinned" name="pinned">
+        <label for="note-pinned">Pin this note to Dashboard</label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog="note-dialog">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Note</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Bookmark Modal Dialog -->
+  <dialog id="bookmark-dialog" class="modal" closedby="any" aria-labelledby="bookmark-dialog-title">
+    <form id="bookmark-form" class="modal-form" novalidate>
+      <div class="modal-header">
+        <h1 id="bookmark-dialog-title" class="modal-title">Add Bookmark</h1>
+        <button type="button" class="icon-btn" data-close-dialog="bookmark-dialog" aria-label="Close dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <input type="hidden" name="id" id="bookmark-id">
+      <div class="form-field">
+        <label for="bookmark-title">Label <span aria-hidden="true">*</span></label>
+        <input type="text" id="bookmark-title" name="title" required maxlength="100" enterkeyhint="next" autofocus placeholder="e.g., Cloud Console">
+        <span class="field-error" id="bookmark-title-error"></span>
+      </div>
+      <div class="form-field">
+        <label for="bookmark-url">URL <span aria-hidden="true">*</span></label>
+        <input type="url" id="bookmark-url" name="url" required autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" placeholder="https://...">
+        <span class="field-error" id="bookmark-url-error"></span>
+      </div>
+      <div class="form-field">
+        <label for="bookmark-category">Category</label>
+        <input type="text" id="bookmark-category" name="category" value="Tools">
+      </div>
+      <div class="form-field">
+        <label for="bookmark-desc">Description</label>
+        <input type="text" id="bookmark-desc" name="description" maxlength="160" placeholder="Short description">
+      </div>
+      <div class="checkbox-row">
+        <input type="checkbox" id="bookmark-pinned" name="pinned">
+        <label for="bookmark-pinned">Pin to Quick Launch</label>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog="bookmark-dialog">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Bookmark</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Habit Modal Dialog -->
+  <dialog id="habit-dialog" class="modal" closedby="any" aria-labelledby="habit-dialog-title">
+    <form id="habit-form" class="modal-form" novalidate>
+      <div class="modal-header">
+        <h1 id="habit-dialog-title" class="modal-title">New Habit</h1>
+        <button type="button" class="icon-btn" data-close-dialog="habit-dialog" aria-label="Close dialog">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <input type="hidden" name="id" id="habit-id">
+      <div class="form-field">
+        <label for="habit-name">Habit Name <span aria-hidden="true">*</span></label>
+        <input type="text" id="habit-name" name="name" required maxlength="100" autofocus placeholder="e.g., Read 20 pages">
+        <span class="field-error" id="habit-name-error"></span>
+      </div>
+      <div class="form-row-2">
+        <div class="form-field">
+          <label for="habit-target">Weekly Target (days)</label>
+          <input type="number" id="habit-target" name="targetPerWeek" min="1" max="7" value="5">
+        </div>
+        <div class="form-field">
+          <label for="habit-color">Color</label>
+          <select id="habit-color" name="color">
+            <option value="emerald">Emerald</option>
+            <option value="indigo">Indigo</option>
+            <option value="amber">Amber</option>
+            <option value="rose">Rose</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog="habit-dialog">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Habit</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Settings & Apps Script Connection Modal -->
+  <dialog id="settings-dialog" class="modal modal-lg" closedby="any" aria-labelledby="settings-dialog-title">
+    <form id="settings-form" class="modal-form" novalidate>
+      <div class="modal-header">
+        <h1 id="settings-dialog-title" class="modal-title">Workspace Settings &amp; Sync</h1>
+        <button type="button" class="icon-btn" data-close-dialog="settings-dialog" aria-label="Close settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <fieldset class="settings-fieldset">
+        <legend>Profile &amp; Appearance</legend>
+        <div class="form-row-2">
+          <div class="form-field">
+            <label for="setting-owner-name">Your Name</label>
+            <input type="text" id="setting-owner-name" name="ownerName" maxlength="60" autocomplete="name">
+          </div>
+          <div class="form-field">
+            <label for="setting-workspace-title">Workspace Title</label>
+            <input type="text" id="setting-workspace-title" name="workspaceTitle" maxlength="60">
+          </div>
+        </div>
+
+        <div class="form-field">
+          <span class="field-label-text">Color Scheme</span>
+          <div class="segmented-control" role="radiogroup" aria-label="Color theme preference">
+            <label class="segment-option">
+              <input type="radio" name="themeMode" value="system" checked>
+              <span id="theme-system-label">System</span>
+            </label>
+            <label class="segment-option">
+              <input type="radio" name="themeMode" value="light">
+              <span>Light</span>
+            </label>
+            <label class="segment-option">
+              <input type="radio" name="themeMode" value="dark">
+              <span>Dark</span>
+            </label>
+          </div>
+        </div>
+      </fieldset>
+
+      <fieldset class="settings-fieldset">
+        <legend>Google Apps Script Backend</legend>
+        <div class="form-field">
+          <label for="setting-gas-url">Web App URL (/exec)</label>
+          <input type="url" id="setting-gas-url" name="gasUrl" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec" aria-describedby="gas-url-hint">
+          <span class="field-hint" id="gas-url-hint">Deploy your Apps Script as a Web App and paste the /exec URL here.</span>
+        </div>
+        <div class="form-field">
+          <label for="setting-gas-key">Workspace Access Key</label>
+          <div class="input-with-action">
+            <input type="password" id="setting-gas-key" name="workspaceKey" autocorrect="off" autocapitalize="none" spellcheck="false" autocomplete="off" placeholder="pw_...">
+            <button type="button" id="toggle-key-visibility" class="btn btn-secondary btn-sm" aria-pressed="false" aria-label="Show workspace key">Show</button>
+          </div>
+        </div>
+        <div class="settings-connection-bar">
+          <button type="button" id="test-gas-btn" class="btn btn-secondary btn-sm">Test &amp; Sync Connection</button>
+          <span id="connection-status-msg" class="connection-status" role="status" aria-live="polite"></span>
+        </div>
+      </fieldset>
+
+      <div class="settings-tools-row">
+        <button type="button" id="export-backup-btn" class="btn btn-secondary btn-sm">Export JSON Backup</button>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-dialog="settings-dialog">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Settings</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Confirmation Modal Dialog -->
+  <dialog id="confirm-dialog" class="modal modal-sm" aria-labelledby="confirm-title">
+    <form method="dialog" class="modal-form">
+      <h1 id="confirm-title" class="modal-title">Confirm Action</h1>
+      <p id="confirm-message" class="modal-copy">Are you sure you want to delete this item?</p>
+      <div class="modal-footer">
+        <button value="cancel" class="btn btn-secondary" autofocus>Cancel</button>
+        <button value="confirm" class="btn btn-danger">Delete</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Command Palette Dialog -->
+  <dialog id="command-dialog" class="modal modal-command" closedby="any" aria-labelledby="command-title">
+    <div class="command-box">
+      <h1 id="command-title" class="visually-hidden">Command Palette</h1>
+      <search>
+        <form id="command-search-form" class="command-input-wrap">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input type="search" id="command-input" placeholder="Search tasks, notes, bookmarks, or run actions…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" autofocus>
+          <button type="button" class="icon-btn" data-close-dialog="command-dialog" aria-label="Close search">
+            <kbd>Esc</kbd>
+          </button>
+        </form>
+      </search>
+      <ul id="command-results" class="command-results" role="listbox" aria-label="Search results"></ul>
+    </div>
+  </dialog>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

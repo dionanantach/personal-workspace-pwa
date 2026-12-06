@@ -1,0 +1,18 @@
+{
+  "name": "personal-workspace-pwa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Personal Workspace PWA powered by Google Apps Script, clasp, and GitHub Pages",
+  "scripts": {
+    "dev": "npx --yes serve pwa -l 4173",
+    "test": "node --test tests/*.test.mjs",
+    "gas:status": "npx --yes @google/clasp show-file-status",
+    "gas:push": "npx --yes @google/clasp push --force",
+    "gas:deploy": "npx --yes @google/clasp deploy --description \"Personal Workspace API\"",
+    "gas:open": "npx --yes @google/clasp open-script"
+  },
+  "devDependencies": {
+    "@google/clasp": "^3.4.1"
+  }
+}
