@@ -1,4 +1,4 @@
-const CACHE_NAME = 'personal-workspace-v1';
+const CACHE_NAME = 'personal-workspace-v2';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
@@ -39,17 +39,14 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Never cache authenticated Google Apps Script API responses
   if (url.hostname === 'script.google.com' || url.hostname === 'script.googleusercontent.com') {
     return;
   }
 
-  // Only handle same-origin app shell assets
   if (url.origin !== self.location.origin) {
     return;
   }
 
-  // Navigation requests: network-first with cached index fallback for offline launch
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
@@ -63,7 +60,6 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static shell assets: stale-while-revalidate
   event.respondWith(
     caches.match(request).then((cached) => {
       const networkFetch = fetch(request)

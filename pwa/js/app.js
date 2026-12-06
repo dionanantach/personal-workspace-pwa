@@ -38,12 +38,8 @@ const timer = new FocusTimer({
     const circleEl = document.getElementById('timer-progress-circle');
     if (clockEl) clockEl.textContent = formatClock(next.remainingSeconds);
     if (circleEl) {
-      const circumference = 2 * Math.PI * 96;
+      const circumference = 2 * Math.PI * 92;
       circleEl.setAttribute('stroke-dashoffset', String(circumference * (1 - next.progress)));
-    }
-    const heroClock = document.getElementById('live-hero-clock');
-    if (heroClock) {
-      heroClock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     }
   },
   async onComplete(session) {
@@ -253,11 +249,11 @@ function setSyncStatus(mode, label) {
 
 async function syncWithAppsScript({ showFeedback = false } = {}) {
   if (!store.isConfigured()) {
-    setSyncStatus('local', 'Local Mode');
+    setSyncStatus('local', 'Local');
     return;
   }
   if (!navigator.onLine) {
-    setSyncStatus('offline', `Offline (${store.queue.length} queued)`);
+    setSyncStatus('offline', `Offline (${store.queue.length})`);
     return;
   }
 
@@ -272,7 +268,7 @@ async function syncWithAppsScript({ showFeedback = false } = {}) {
 
     const res = await gasGet(store.config.gasUrl, store.config.workspaceKey, 'bootstrap', { days: 7 });
     store.replaceRemoteData(res.data, res.workspace, res.googleHub);
-    setSyncStatus('connected', 'Synced with Google');
+    setSyncStatus('connected', 'Synced');
     if (showFeedback) showToast('Workspace synced with Google Apps Script.');
   } catch (err) {
     setSyncStatus('offline', 'Sync error');
@@ -282,13 +278,13 @@ async function syncWithAppsScript({ showFeedback = false } = {}) {
 
 async function commitMutation(op) {
   if (!store.isConfigured()) {
-    setSyncStatus('local', 'Local Mode');
+    setSyncStatus('local', 'Local');
     return;
   }
 
   if (!navigator.onLine) {
     store.enqueueOp(op);
-    setSyncStatus('offline', `Offline (${store.queue.length} queued)`);
+    setSyncStatus('offline', `Offline (${store.queue.length})`);
     showToast('Saved offline. Will sync automatically when back online.');
     return;
   }
@@ -296,7 +292,7 @@ async function commitMutation(op) {
   setSyncStatus('syncing', 'Saving…');
   try {
     await gasPost(store.config.gasUrl, store.config.workspaceKey, op.action, op);
-    setSyncStatus('connected', 'Synced with Google');
+    setSyncStatus('connected', 'Synced');
   } catch {
     store.enqueueOp(op);
     setSyncStatus('offline', `Queued (${store.queue.length})`);
@@ -313,13 +309,30 @@ async function persistFocusSession(session) {
 // =========================================================================
 // Rendering & View Navigation
 // =========================================================================
+function computeInitials(name) {
+  const parts = String(name || 'DA').trim().split(/\s+/);
+  if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+  return String(parts[0] || 'W').slice(0, 2).toUpperCase();
+}
+
 function renderAll() {
+  const owner = store.config.ownerName || 'Personal';
+  const title = store.config.workspaceTitle || 'Personal Workspace';
+  const initials = computeInitials(owner);
+
   document.querySelectorAll('[data-brand-title]').forEach((el) => {
-    el.textContent = store.config.workspaceTitle || 'Personal Workspace';
+    el.textContent = title;
   });
   document.querySelectorAll('[data-brand-owner]').forEach((el) => {
-    el.textContent = store.config.ownerName || 'Personal';
+    el.textContent = owner;
   });
+  document.querySelectorAll('[data-user-initials]').forEach((el) => {
+    el.textContent = initials;
+  });
+  document.querySelectorAll('[data-user-email]').forEach((el) => {
+    el.textContent = store.meta.ownerEmail || (store.isConfigured() ? 'Apps Script linked' : 'Local Mode');
+  });
+
   renderNavigation(store, activeView);
   renderMainView({ store, activeView, uiState, timerState });
 }
@@ -400,7 +413,7 @@ function openNoteModal(note = null) {
   document.getElementById('note-id').value = note?.id || '';
   document.getElementById('note-title').value = note?.title || '';
   document.getElementById('note-tag').value = note?.tag || 'General';
-  document.getElementById('note-color').value = note?.color || 'indigo';
+  document.getElementById('note-color').value = note?.color || 'slate';
   document.getElementById('note-content').value = note?.content || '';
   document.getElementById('note-pinned').checked = Boolean(note?.pinned);
   document.getElementById('note-dialog').showModal();
@@ -473,7 +486,7 @@ function renderCommandResults(query) {
     <li>
       <button type="button" class="command-item" data-cmd-idx="${idx}">
         <span>${escapeHtml(item.label)}</span>
-        <span class="chip">${escapeHtml(item.type)}</span>
+        <span class="pill">${escapeHtml(item.type)}</span>
       </button>
     </li>
   `).join('') || '<li class="empty-state">No matching commands or items.</li>';
@@ -693,7 +706,7 @@ function wireGlobalEvents() {
         id: fd.get('id') || undefined,
         title: String(fd.get('title')).trim(),
         tag: String(fd.get('tag') || 'General'),
-        color: String(fd.get('color') || 'indigo'),
+        color: String(fd.get('color') || 'slate'),
         content: String(fd.get('content') || ''),
         pinned: document.getElementById('note-pinned').checked
       });
@@ -754,7 +767,6 @@ function wireGlobalEvents() {
     }
   });
 
-  // Topbar quick controls
   document.getElementById('theme-quick-toggle')?.addEventListener('click', toggleQuickTheme);
 
   document.getElementById('toggle-key-visibility')?.addEventListener('click', (e) => {
@@ -799,9 +811,14 @@ function wireGlobalEvents() {
     URL.revokeObjectURL(url);
   });
 
-  // Keyboard shortcuts
+  // Keyboard shortcuts: Cmd/Ctrl+K or '/' (when not typing in a field)
   document.addEventListener('keydown', (e) => {
+    const target = e.target;
+    const isTyping = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable);
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      openCommandPalette();
+    } else if (!isTyping && e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
       e.preventDefault();
       openCommandPalette();
     }

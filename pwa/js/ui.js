@@ -1,6 +1,6 @@
 /**
  * ui.js
- * Renders all workspace views safely using escaped markup and DOM fragments.
+ * Renders all workspace views in a crisp, monochrome-first editorial SaaS layout.
  */
 
 import { escapeHtml, getHostname, renderMarkdownFragment, safeUrl } from './sanitize.js';
@@ -8,35 +8,37 @@ import { todayIsoDate } from './state.js';
 import { formatClock, TIMER_PRESETS } from './timer.js';
 
 export const NAV_ITEMS = [
-  { id: 'overview', label: 'Overview', subtitle: 'Your personal command center' },
-  { id: 'tasks', label: 'Tasks & Kanban', subtitle: 'Manage priorities, status, and due dates' },
-  { id: 'notes', label: 'Notes & Docs', subtitle: 'Markdown scratchpad synced to Google Sheets' },
-  { id: 'bookmarks', label: 'Bookmarks', subtitle: 'Quick-launch vault for essential links' },
-  { id: 'focus', label: 'Focus & Habits', subtitle: 'Pomodoro timer and daily habit streaks' },
-  { id: 'google', label: 'Google Hub', subtitle: 'Google Calendar agenda & Gmail digest' }
+  { id: 'overview', label: 'Overview' },
+  { id: 'tasks', label: 'Tasks' },
+  { id: 'notes', label: 'Notes' },
+  { id: 'bookmarks', label: 'Bookmarks' },
+  { id: 'focus', label: 'Focus & Habits' },
+  { id: 'google', label: 'Google Hub' }
 ];
 
 function iconSvg(id) {
   const map = {
-    overview: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>',
-    tasks: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
-    notes: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>',
-    bookmarks: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>',
-    focus: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
-    google: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>'
+    overview: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>',
+    tasks: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+    notes: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>',
+    bookmarks: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>',
+    focus: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>',
+    google: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>'
   };
   return map[id] || '';
 }
 
-export function renderNavigation(store, activeView) {
-  const openTasks = store.data.tasks.filter((t) => t.status !== 'done').length;
-  const unreadMail = store.meta.googleHub?.gmail?.unreadCount || 0;
-  const counts = {
-    tasks: openTasks || null,
+function getCounts(store) {
+  return {
+    tasks: store.data.tasks.filter((t) => t.status !== 'done').length || null,
     notes: store.data.notes.length || null,
     bookmarks: store.data.bookmarks.length || null,
-    google: unreadMail || null
+    google: store.meta.googleHub?.gmail?.unreadCount || null
   };
+}
+
+export function renderNavigation(store, activeView) {
+  const counts = getCounts(store);
 
   const navMarkup = NAV_ITEMS.map((item) => {
     const isCurrent = item.id === activeView;
@@ -63,47 +65,92 @@ export function renderNavigation(store, activeView) {
       btn.removeAttribute('aria-current');
     }
   });
+
+  const currentMeta = NAV_ITEMS.find((i) => i.id === activeView) || NAV_ITEMS[0];
+  const crumb = document.getElementById('breadcrumb-view');
+  if (crumb) crumb.textContent = currentMeta.label;
 }
 
 export function renderMainView({ store, activeView, uiState, timerState }) {
   const container = document.getElementById('main-content');
-  const currentMeta = NAV_ITEMS.find((i) => i.id === activeView) || NAV_ITEMS[0];
-  document.getElementById('view-title').textContent = currentMeta.label;
-  document.getElementById('view-subtitle').textContent = currentMeta.subtitle;
+  const headerAndTabs = renderPageShellHeader(store, activeView);
 
   if (activeView === 'overview') {
-    container.innerHTML = buildOverviewHtml(store, timerState);
-    hydrateMarkdownPreviews(container, store.data.notes.filter((n) => n.pinned).slice(0, 2));
+    container.innerHTML = `${headerAndTabs}${buildOverviewHtml(store, timerState)}`;
     return;
   }
   if (activeView === 'tasks') {
-    container.innerHTML = buildTasksHtml(store, uiState);
+    container.innerHTML = `${headerAndTabs}${buildTasksHtml(store, uiState)}`;
     return;
   }
   if (activeView === 'notes') {
-    container.innerHTML = buildNotesHtml(store, uiState);
-    const filtered = filterNotes(store.data.notes, uiState);
-    hydrateMarkdownPreviews(container, filtered);
+    container.innerHTML = `${headerAndTabs}${buildNotesHtml(store, uiState)}`;
+    hydrateMarkdownPreviews(container, filterNotes(store.data.notes, uiState));
     return;
   }
   if (activeView === 'bookmarks') {
-    container.innerHTML = buildBookmarksHtml(store, uiState);
+    container.innerHTML = `${headerAndTabs}${buildBookmarksHtml(store, uiState)}`;
     return;
   }
   if (activeView === 'focus') {
-    container.innerHTML = buildFocusHtml(store, timerState);
+    container.innerHTML = `${headerAndTabs}${buildFocusHtml(store, timerState)}`;
     return;
   }
   if (activeView === 'google') {
-    container.innerHTML = buildGoogleHubHtml(store, uiState);
+    container.innerHTML = `${headerAndTabs}${buildGoogleHubHtml(store, uiState)}`;
   }
 }
 
-function getGreeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
+function renderPageShellHeader(store, activeView) {
+  const counts = getCounts(store);
+  const currentMeta = NAV_ITEMS.find((i) => i.id === activeView) || NAV_ITEMS[0];
+  const statusPill = store.isConfigured()
+    ? '<span class="pill pill-info">Synced</span>'
+    : '<span class="pill pill-warn">Local Mode</span>';
+
+  const dateLabel = new Date().toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  const headingText = activeView === 'overview'
+    ? (store.config.ownerName || 'Personal Workspace')
+    : currentMeta.label;
+
+  const ctaMap = {
+    overview: { action: 'new-task', label: '+ New task' },
+    tasks: { action: 'new-task', label: '+ New task' },
+    notes: { action: 'new-note', label: '+ New note' },
+    bookmarks: { action: 'new-bookmark', label: '+ Add bookmark' },
+    focus: { action: 'new-habit', label: '+ New habit' },
+    google: { action: 'sync-now', label: 'Refresh Google' }
+  };
+  const primaryCta = ctaMap[activeView] || ctaMap.overview;
+
+  const tabsHtml = NAV_ITEMS.map((item) => {
+    const isCurrent = item.id === activeView;
+    const count = counts[item.id];
+    return `
+      <button type="button" class="tab-btn" data-view-target="${item.id}" ${isCurrent ? 'aria-current="page"' : ''}>
+        <span>${escapeHtml(item.label)}</span>
+        ${count ? `<span class="tab-count">${count}</span>` : ''}
+      </button>
+    `;
+  }).join('');
+
+  return `
+    <div class="page-header-row">
+      <div class="page-title-group">
+        <h1 class="page-title">${escapeHtml(headingText)}</h1>
+        ${statusPill}
+        <span class="page-meta-inline">${escapeHtml(dateLabel)} • ${escapeHtml(store.config.workspaceTitle || 'Personal Workspace')}</span>
+      </div>
+      <div class="page-actions">
+        <button type="button" class="btn btn-secondary btn-sm" data-action="new-note">Quick note</button>
+        <button type="button" class="btn btn-primary btn-sm" data-action="${primaryCta.action}">${escapeHtml(primaryCta.label)}</button>
+      </div>
+    </div>
+
+    <nav class="underline-tabs" aria-label="Workspace sections">
+      ${tabsHtml}
+    </nav>
+  `;
 }
 
 function formatDateTime(iso, opts) {
@@ -117,8 +164,9 @@ function formatDateTime(iso, opts) {
 
 function buildOverviewHtml(store, timerState) {
   const today = todayIsoDate();
-  const openTasks = store.data.tasks.filter((t) => t.status !== 'done');
-  const dueTodayCount = openTasks.filter((t) => t.dueDate === today).length;
+  const tasks = store.data.tasks;
+  const openTasks = tasks.filter((t) => t.status !== 'done');
+  const doneToday = tasks.filter((t) => t.status === 'done').length;
   const focusTodayMins = store.data.focusLogs
     .filter((f) => String(f.completedAt || '').startsWith(today))
     .reduce((acc, f) => acc + Number(f.minutes || 0), 0);
@@ -126,161 +174,273 @@ function buildOverviewHtml(store, timerState) {
   const calEvents = store.meta.googleHub?.calendar?.events || [];
   const gmailThreads = store.meta.googleHub?.gmail?.threads || [];
   const gmailUnread = store.meta.googleHub?.gmail?.unreadCount || 0;
-  const pinnedNotes = store.data.notes.filter((n) => n.pinned).slice(0, 2);
-  const pinnedBookmarks = store.data.bookmarks.filter((b) => b.pinned).slice(0, 4);
+  const habitsDoneToday = store.data.habits.filter((h) => Array.isArray(h.completedDates) && h.completedDates.includes(today)).length;
 
-  const setupBanner = !store.isConfigured() ? `
-    <div class="notice-banner">
-      <div>
-        <strong>Running in Offline / Local Mode.</strong>
-        Connect your deployed Google Apps Script Web App URL &amp; Access Key to sync with Google Sheets, Calendar, and Gmail.
-      </div>
-      <button type="button" class="btn btn-primary btn-sm" data-action="open-settings">Connect Apps Script</button>
-    </div>
-  ` : '';
+  const steps = [
+    {
+      label: 'Cloud sync',
+      meta: store.isConfigured() ? 'Connected' : 'Local mode',
+      state: store.isConfigured() ? 'done' : 'active is-warn'
+    },
+    {
+      label: 'Daily tasks',
+      meta: openTasks.length === 0 ? 'All done' : `${openTasks.length} remaining`,
+      state: openTasks.length === 0 && tasks.length > 0 ? 'done' : (store.isConfigured() ? 'active' : 'pending')
+    },
+    {
+      label: 'Deep focus',
+      meta: focusTodayMins > 0 ? `${focusTodayMins} min logged` : 'Not started',
+      state: focusTodayMins >= 25 ? 'done' : 'pending'
+    },
+    {
+      label: 'Habits',
+      meta: store.data.habits.length ? `${habitsDoneToday}/${store.data.habits.length} today` : 'No habits',
+      state: store.data.habits.length > 0 && habitsDoneToday === store.data.habits.length ? 'done' : 'pending'
+    },
+    {
+      label: 'Inbox digest',
+      meta: gmailUnread ? `${gmailUnread} unread` : 'Clear',
+      state: store.meta.googleHub?.gmail?.ok && gmailUnread === 0 ? 'done' : 'pending'
+    }
+  ];
 
-  const now = new Date();
-  const clockStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const dateStr = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const completedSteps = steps.filter((s) => s.state === 'done').length;
 
-  const tasksMarkup = openTasks.slice(0, 5).map((t) => renderTaskRow(t)).join('') ||
-    '<div class="empty-state">All caught up! Add a task above to plan your next milestone.</div>';
-
-  const calendarMarkup = calEvents.length
-    ? calEvents.slice(0, 4).map((ev) => `
-      <li class="item-row">
-        <div class="item-body">
-          <span class="item-title">${escapeHtml(ev.title)}</span>
-          <span class="item-meta">
-            <span>${ev.isAllDay ? 'All day' : formatDateTime(ev.start, { weekday: 'short', hour: '2-digit', minute: '2-digit' })}</span>
-            ${ev.location ? `<span>• ${escapeHtml(ev.location)}</span>` : ''}
-          </span>
-        </div>
-      </li>
-    `).join('')
-    : `<div class="empty-state">${escapeHtml(store.meta.googleHub?.calendar?.error || 'No upcoming events in the next 7 days.')}</div>`;
-
-  const gmailMarkup = gmailThreads.length
-    ? gmailThreads.slice(0, 4).map((m) => `
-      <li class="item-row">
-        <div class="item-body">
-          <a class="bookmark-link" href="${safeUrl(m.gmailUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.subject)}</a>
-          <span class="item-desc">${escapeHtml(m.from)}</span>
-          <span class="item-meta">
-            ${m.isUnread ? '<span class="chip chip-brand">Unread</span>' : ''}
-            <span>${formatDateTime(m.date, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-          </span>
-        </div>
-      </li>
-    `).join('')
-    : `<div class="empty-state">${escapeHtml(store.meta.googleHub?.gmail?.error || 'No recent inbox threads.')}</div>`;
-
-  const notesMarkup = pinnedNotes.length
-    ? pinnedNotes.map((n) => `
-      <article class="note-card" data-accent="${escapeHtml(n.color || 'indigo')}">
-        <div class="card-header">
-          <strong>${escapeHtml(n.title)}</strong>
-          <span class="chip">${escapeHtml(n.tag || 'General')}</span>
-        </div>
-        <div class="markdown-body" data-note-preview="${escapeHtml(n.id)}"></div>
-      </article>
-    `).join('')
-    : '<div class="empty-state">Pin a note to keep key references visible here.</div>';
-
-  const habitsMarkup = store.data.habits.slice(0, 4).map((h) => {
-    const checkedToday = Array.isArray(h.completedDates) && h.completedDates.includes(today);
+  const stepperHtml = steps.map((s, idx) => {
+    const isDone = s.state === 'done';
+    const isLast = idx === steps.length - 1;
     return `
-      <li class="item-row">
-        <input type="checkbox" id="dash-habit-${escapeHtml(h.id)}" ${checkedToday ? 'checked' : ''} data-toggle-habit="${escapeHtml(h.id)}" data-date="${today}">
-        <label for="dash-habit-${escapeHtml(h.id)}" class="item-body" style="cursor:pointer;">
-          <span class="item-title">${escapeHtml(h.name)}</span>
-          <span class="item-meta">Target: ${Number(h.targetPerWeek || 5)} days/week</span>
-        </label>
+      <div class="step-node is-${s.state}">
+        <div class="step-dot-row">
+          <span class="step-circle">${isDone ? '✓' : idx + 1}</span>
+          ${!isLast ? '<span class="step-line" aria-hidden="true"></span>' : ''}
+        </div>
+        <span class="step-label">${escapeHtml(s.label)}</span>
+        <span class="step-meta">${escapeHtml(s.meta)}</span>
+      </div>
+    `;
+  }).join('');
+
+  const calloutText = !store.isConfigured()
+    ? 'Apps Script is not connected yet — running smoothly in offline local mode.'
+    : `${openTasks.length} active task${openTasks.length === 1 ? '' : 's'} and ${gmailUnread} unread email${gmailUnread === 1 ? '' : 's'} need attention today.`;
+
+  const calloutAction = !store.isConfigured()
+    ? '<button type="button" class="btn btn-secondary btn-sm" data-action="open-settings">Connect Apps Script</button>'
+    : '<button type="button" class="btn btn-secondary btn-sm" data-action="sync-now">Sync now</button>';
+
+  const activeTasksHtml = openTasks.slice(0, 5).map((t) => {
+    const badgeClass = t.priority === 'high' ? 'pill-danger' : t.priority === 'medium' ? 'pill-warn' : 'pill-ok';
+    return `
+      <li class="divided-row">
+        <div class="row-leading">
+          <input type="checkbox" aria-label="Mark ${escapeHtml(t.title)} done" data-toggle-task="${escapeHtml(t.id)}">
+          <div class="row-text">
+            <span class="row-title">${escapeHtml(t.title)}</span>
+            <span class="row-sub">${escapeHtml(t.category || 'Personal')}${t.dueDate ? ` • Due ${escapeHtml(t.dueDate)}` : ''}</span>
+          </div>
+        </div>
+        <div class="toolbar-group">
+          <span class="pill ${badgeClass}">${escapeHtml(t.priority || 'medium')}</span>
+          <span class="row-time-meta">${t.status === 'in_progress' ? 'In progress' : 'To do'}</span>
+        </div>
       </li>
     `;
-  }).join('') || '<div class="empty-state">No habits added yet.</div>';
+  }).join('') || '<li class="empty-state">No open tasks. Add one above to get started.</li>';
 
-  const quickLinksMarkup = pinnedBookmarks.length
-    ? `<div class="toolbar-group">${pinnedBookmarks.map((b) => `
-        <a class="btn btn-secondary btn-sm" href="${safeUrl(b.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(b.title)}</a>
-      `).join('')}</div>`
-    : '';
+  const recentActivityHtml = [
+    ...store.data.notes.slice(0, 2).map((n) => ({
+      icon: '📝',
+      title: `Note: ${n.title}`,
+      meta: n.updatedAt
+    })),
+    ...gmailThreads.slice(0, 2).map((m) => ({
+      icon: '✉️',
+      title: `${m.subject}`,
+      meta: m.date,
+      url: m.gmailUrl
+    }))
+  ].slice(0, 4).map((act) => `
+    <li class="divided-row">
+      <div class="row-leading">
+        <span class="row-icon-box" aria-hidden="true">${act.icon}</span>
+        <div class="row-text">
+          ${act.url
+            ? `<a class="bookmark-link" href="${safeUrl(act.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(act.title)}</a>`
+            : `<span class="row-title">${escapeHtml(act.title)}</span>`
+          }
+        </div>
+      </div>
+      <span class="row-time-meta">${formatDateTime(act.meta, { month: 'short', day: 'numeric' })}</span>
+    </li>
+  `).join('') || '<li class="empty-state">Recent notes and inbox highlights appear here.</li>';
+
+  const meetingsHtml = calEvents.length
+    ? calEvents.slice(0, 3).map((ev, idx) => {
+        const timeText = ev.isAllDay ? 'All day' : formatDateTime(ev.start, { hour: '2-digit', minute: '2-digit' });
+        const dayText = formatDateTime(ev.start, { weekday: 'short', day: 'numeric', month: 'short' });
+        return `
+          <div class="meeting-row">
+            <div class="meeting-time">
+              <strong>${escapeHtml(timeText)}</strong>
+              <span>${escapeHtml(dayText)}</span>
+            </div>
+            <span class="meeting-accent ${idx % 2 === 1 ? 'is-amber' : ''}" aria-hidden="true"></span>
+            <div class="row-text" style="flex:1;">
+              <span class="row-title">${escapeHtml(ev.title)}</span>
+              <span class="row-sub">${escapeHtml(ev.location || store.meta.googleHub?.calendar?.calendarName || 'Google Calendar')}</span>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" data-view-target="google">View</button>
+          </div>
+        `;
+      }).join('')
+    : `<div class="empty-state">${escapeHtml(store.meta.googleHub?.calendar?.error || 'No upcoming events in the next 7 days.')}</div>`;
+
+  const quickBookmarksHtml = store.data.bookmarks.slice(0, 4).map((b) => {
+    const host = getHostname(b.url);
+    return `
+      <li class="divided-row">
+        <div class="row-leading">
+          <span class="user-avatar" aria-hidden="true">${escapeHtml(host.slice(0, 2).toUpperCase())}</span>
+          <div class="row-text">
+            <span class="row-title">${escapeHtml(b.title)}</span>
+            <span class="row-sub">${escapeHtml(b.category || 'Tools')} • ${escapeHtml(host)}</span>
+          </div>
+        </div>
+        <a class="icon-btn" href="${safeUrl(b.url)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${escapeHtml(b.title)}">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
+        </a>
+      </li>
+    `;
+  }).join('') || '<li class="empty-state">No bookmarks saved yet.</li>';
 
   return `
-    ${setupBanner}
-    <section class="bento-hero" aria-label="Daily overview header">
-      <div>
-        <h2 class="hero-greeting">${getGreeting()}, ${escapeHtml(store.config.ownerName || 'Friend')}</h2>
-        <p class="hero-meta">${escapeHtml(dateStr)} ${store.meta.sheetUrl ? `• <a href="${safeUrl(store.meta.sheetUrl)}" target="_blank" rel="noopener noreferrer">Open Google Sheet DB</a>` : ''}</p>
-        ${quickLinksMarkup ? `<div style="margin-top:0.85rem;">${quickLinksMarkup}</div>` : ''}
-      </div>
-      <div style="text-align:end;">
-        <div class="hero-clock" id="live-hero-clock">${escapeHtml(clockStr)}</div>
-        <div class="hero-meta">${escapeHtml(TIMER_PRESETS[timerState.mode].label)}: ${formatClock(timerState.remainingSeconds)}</div>
-      </div>
-    </section>
+    <div class="workspace-split">
+      <!-- Left Main Column -->
+      <div class="stack-col">
+        <section class="card" aria-labelledby="daily-progress-heading">
+          <div class="card-header">
+            <div>
+              <h2 id="daily-progress-heading" class="card-title">Daily progress</h2>
+              <p class="card-subtitle">${completedSteps} of ${steps.length} milestones completed</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" data-view-target="focus">${formatClock(timerState.remainingSeconds)} Focus</button>
+          </div>
+          <div class="stepper-track">${stepperHtml}</div>
+          <div class="inline-callout">
+            <span>${escapeHtml(calloutText)}</span>
+            ${calloutAction}
+          </div>
+        </section>
 
-    <section class="kpi-grid" aria-label="Workspace metrics">
-      <div class="kpi-card">
-        <span class="kpi-label">Open Tasks</span>
-        <span class="kpi-value">${openTasks.length}</span>
-        <span class="kpi-note">${dueTodayCount} due today</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Focus Today</span>
-        <span class="kpi-value">${focusTodayMins}m</span>
-        <span class="kpi-note">${store.data.focusLogs.length} total sessions</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Calendar (7d)</span>
-        <span class="kpi-value">${calEvents.length}</span>
-        <span class="kpi-note">${escapeHtml(store.meta.googleHub?.calendar?.calendarName || 'Primary Calendar')}</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Gmail Unread</span>
-        <span class="kpi-value">${gmailUnread}</span>
-        <span class="kpi-note">${gmailThreads.length} inbox digests loaded</span>
-      </div>
-    </section>
+        <section class="card" aria-labelledby="workspace-summary-heading">
+          <div class="card-header">
+            <h2 id="workspace-summary-heading" class="card-title">Workspace overview</h2>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="open-settings">Edit</button>
+          </div>
+          <div class="kv-grid">
+            <div class="kv-item">
+              <span class="kv-label">Open tasks</span>
+              <span class="kv-val">${openTasks.length} active (${doneToday} done)</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-label">Focus today</span>
+              <span class="kv-val">${focusTodayMins} min (${store.data.focusLogs.length} logs)</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-label">Gmail unread</span>
+              <span class="kv-val">${gmailUnread} messages</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-label">Calendar events</span>
+              <span class="kv-val">${calEvents.length} next 7 days</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-label">Habits today</span>
+              <span class="kv-val">${habitsDoneToday} / ${store.data.habits.length} checked</span>
+            </div>
+            <div class="kv-item">
+              <span class="kv-label">Timezone</span>
+              <span class="kv-val">${escapeHtml(store.meta.timeZone || 'Local')}</span>
+            </div>
+          </div>
+        </section>
 
-    <div class="bento-grid">
-      <section class="card span-7" aria-labelledby="dash-tasks-heading">
-        <div class="card-header">
-          <h2 id="dash-tasks-heading" class="card-title">Quick Capture &amp; Active Tasks</h2>
-          <button type="button" class="card-link-btn" data-view-target="tasks">View all →</button>
-        </div>
-        <form id="quick-task-form" class="quick-capture-form">
-          <label for="quick-task-input" class="visually-hidden">Add a quick task</label>
-          <input type="text" id="quick-task-input" name="title" required placeholder="Quick add a task (press Enter)…" enterkeyhint="done">
-          <button type="submit" class="btn btn-primary btn-sm">Add</button>
-        </form>
-        <ul class="item-list">${tasksMarkup}</ul>
-      </section>
+        <section class="card" aria-labelledby="active-tasks-heading">
+          <div class="card-header">
+            <div>
+              <h2 id="active-tasks-heading" class="card-title">Active tasks &amp; quick capture</h2>
+              <p class="card-subtitle">Synced with your Google Sheets database</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" data-view-target="tasks">View all</button>
+          </div>
+          <form id="quick-task-form" class="quick-capture-form">
+            <label for="quick-task-input" class="visually-hidden">Add a quick task</label>
+            <input type="text" id="quick-task-input" name="title" required placeholder="Add a quick task and press Enter…" enterkeyhint="done">
+            <button type="submit" class="btn btn-primary btn-sm">Add</button>
+          </form>
+          <ul class="divided-list">${activeTasksHtml}</ul>
+        </section>
 
-      <section class="card span-5" aria-labelledby="dash-cal-heading">
-        <div class="card-header">
-          <h2 id="dash-cal-heading" class="card-title">Upcoming Schedule</h2>
-          <button type="button" class="card-link-btn" data-view-target="google">Google Hub →</button>
-        </div>
-        <ul class="item-list">${calendarMarkup}</ul>
-      </section>
+        <section class="card" aria-labelledby="recent-activity-heading">
+          <div class="card-header">
+            <div>
+              <h2 id="recent-activity-heading" class="card-title">Recent notes &amp; inbox</h2>
+              <p class="card-subtitle">Latest updates across your workspace</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" data-view-target="notes">View all</button>
+          </div>
+          <ul class="divided-list">${recentActivityHtml}</ul>
+        </section>
+      </div>
 
-      <section class="card span-6" aria-labelledby="dash-notes-heading">
-        <div class="card-header">
-          <h2 id="dash-notes-heading" class="card-title">Pinned Notes</h2>
-          <button type="button" class="card-link-btn" data-view-target="notes">All Notes →</button>
-        </div>
-        <div style="display:grid; gap:0.85rem;">${notesMarkup}</div>
-      </section>
+      <!-- Right Secondary Column -->
+      <div class="stack-col">
+        <section class="card" aria-labelledby="status-card-heading">
+          <div class="card-header">
+            <h2 id="status-card-heading" class="card-title">Status &amp; integration</h2>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="open-settings">Edit</button>
+          </div>
+          <div class="kv-rows">
+            <div class="kv-row">
+              <span class="kv-label">Backend</span>
+              <span class="pill ${store.isConfigured() ? 'pill-info' : 'pill-warn'}">${store.isConfigured() ? 'Apps Script' : 'Local Storage'}</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-label">Sync queue</span>
+              <span class="pill ${store.queue.length ? 'pill-warn' : 'pill-ok'}">${store.queue.length ? `${store.queue.length} pending` : 'Up to date'}</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-label">Owner</span>
+              <span class="kv-val">${escapeHtml(store.config.ownerName || 'Dion Ananta')}</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-label">Google Account</span>
+              <span class="kv-val">${escapeHtml(store.meta.ownerEmail || 'Not linked')}</span>
+            </div>
+            <div class="kv-row">
+              <span class="kv-label">Google Sheet DB</span>
+              <span class="kv-val">${store.meta.sheetUrl ? `<a class="bookmark-link" href="${safeUrl(store.meta.sheetUrl)}" target="_blank" rel="noopener noreferrer">Open Sheet →</a>` : 'Pending setup'}</span>
+            </div>
+          </div>
+        </section>
 
-      <section class="card span-6" aria-labelledby="dash-gmail-heading">
-        <div class="card-header">
-          <h2 id="dash-gmail-heading" class="card-title">Gmail Digest &amp; Daily Habits</h2>
-          <button type="button" class="card-link-btn" data-view-target="focus">Focus &amp; Habits →</button>
-        </div>
-        <ul class="item-list">${habitsMarkup}</ul>
-        <ul class="item-list">${gmailMarkup}</ul>
-      </section>
+        <section class="card" aria-labelledby="upcoming-schedule-heading">
+          <div class="card-header">
+            <h2 id="upcoming-schedule-heading" class="card-title">Upcoming schedule</h2>
+            <button type="button" class="btn btn-secondary btn-sm" data-view-target="google">Calendar</button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:0.65rem;">${meetingsHtml}</div>
+        </section>
+
+        <section class="card" aria-labelledby="pinned-links-heading">
+          <div class="card-header">
+            <h2 id="pinned-links-heading" class="card-title">Quick links</h2>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="new-bookmark">Add</button>
+          </div>
+          <ul class="divided-list">${quickBookmarksHtml}</ul>
+        </section>
+      </div>
     </div>
   `;
 }
@@ -289,27 +449,27 @@ function renderTaskRow(task, { compact = false } = {}) {
   const isDone = task.status === 'done';
   const nextStatus = task.status === 'todo' ? 'in_progress' : task.status === 'in_progress' ? 'done' : 'todo';
   const nextLabel = task.status === 'todo' ? 'Start' : task.status === 'in_progress' ? 'Done' : 'Reopen';
-  const priorityClass = `chip-${task.priority || 'medium'}`;
+  const badgeClass = task.priority === 'high' ? 'pill-danger' : task.priority === 'medium' ? 'pill-warn' : 'pill-ok';
 
   return `
-    <li class="item-row ${isDone ? 'is-done' : ''}">
+    <li class="task-card-row">
       <input type="checkbox" aria-label="Mark ${escapeHtml(task.title)} done" ${isDone ? 'checked' : ''} data-toggle-task="${escapeHtml(task.id)}">
-      <div class="item-body">
-        <span class="item-title">${escapeHtml(task.title)}</span>
-        ${!compact && task.description ? `<p class="item-desc">${escapeHtml(task.description)}</p>` : ''}
-        <div class="item-meta">
-          <span class="chip ${priorityClass}">${escapeHtml(task.priority || 'medium')}</span>
-          <span class="chip">${escapeHtml(task.category || 'Personal')}</span>
-          ${task.dueDate ? `<span>Due ${escapeHtml(task.dueDate)}</span>` : ''}
+      <div class="row-text" style="flex:1;">
+        <span class="row-title ${isDone ? 'is-done' : ''}">${escapeHtml(task.title)}</span>
+        ${!compact && task.description ? `<p class="row-sub">${escapeHtml(task.description)}</p>` : ''}
+        <div class="toolbar-group" style="margin-top:0.35rem;">
+          <span class="pill ${badgeClass}">${escapeHtml(task.priority || 'medium')}</span>
+          <span class="pill">${escapeHtml(task.category || 'Personal')}</span>
+          ${task.dueDate ? `<span class="row-time-meta">${escapeHtml(task.dueDate)}</span>` : ''}
         </div>
       </div>
-      <div class="item-actions">
+      <div class="toolbar-group">
         <button type="button" class="btn btn-secondary btn-sm" data-cycle-task="${escapeHtml(task.id)}" data-next-status="${nextStatus}">${nextLabel}</button>
         <button type="button" class="icon-btn" data-edit-entity="tasks" data-id="${escapeHtml(task.id)}" aria-label="Edit task">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
         </button>
         <button type="button" class="icon-btn" data-delete-entity="tasks" data-id="${escapeHtml(task.id)}" aria-label="Delete task">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
         </button>
       </div>
     </li>
@@ -331,7 +491,7 @@ function buildTasksHtml(store, uiState) {
     <div class="view-toolbar">
       <search class="toolbar-group" style="flex:1 1 260px;">
         <label for="task-search-input" class="visually-hidden">Search tasks</label>
-        <input type="search" id="task-search-input" value="${escapeHtml(uiState.taskSearch || '')}" placeholder="Filter tasks by title, category…">
+        <input type="search" id="task-search-input" value="${escapeHtml(uiState.taskSearch || '')}" placeholder="Filter tasks by title or category…">
       </search>
       <div class="toolbar-group">
         <label for="task-prio-filter" class="visually-hidden">Priority filter</label>
@@ -344,14 +504,13 @@ function buildTasksHtml(store, uiState) {
         <button type="button" class="btn btn-secondary btn-sm" data-set-task-layout="${layout === 'kanban' ? 'list' : 'kanban'}">
           ${layout === 'kanban' ? 'List View' : 'Kanban View'}
         </button>
-        <button type="button" class="btn btn-primary btn-sm" data-action="new-task">+ Add Task</button>
       </div>
     </div>
   `;
 
   if (layout === 'list') {
     const rows = filtered.map((t) => renderTaskRow(t)).join('') || '<div class="empty-state">No matching tasks found.</div>';
-    return `${toolbar}<section class="card"><ul class="item-list">${rows}</ul></section>`;
+    return `${toolbar}<section class="card"><ul class="divided-list" style="gap:0.6rem;">${rows}</ul></section>`;
   }
 
   const columns = [
@@ -366,9 +525,9 @@ function buildTasksHtml(store, uiState) {
       <section class="kanban-col" aria-label="${col.label}">
         <div class="kanban-col-header">
           <span>${col.label}</span>
-          <span class="chip">${colItems.length}</span>
+          <span class="pill">${colItems.length}</span>
         </div>
-        <ul class="item-list">
+        <ul style="display:flex; flex-direction:column; gap:0.6rem;">
           ${colItems.map((t) => renderTaskRow(t, { compact: true })).join('') || '<li class="empty-state">Empty</li>'}
         </ul>
       </section>
@@ -393,32 +552,31 @@ function buildNotesHtml(store, uiState) {
         <label for="note-search-input" class="visually-hidden">Search notes</label>
         <input type="search" id="note-search-input" value="${escapeHtml(uiState.noteSearch || '')}" placeholder="Search markdown notes or tags…">
       </search>
-      <button type="button" class="btn btn-primary btn-sm" data-action="new-note">+ New Note</button>
     </div>
   `;
 
   const cards = filtered.map((n) => `
-    <article class="note-card" data-accent="${escapeHtml(n.color || 'indigo')}">
+    <article class="note-card" data-accent="${escapeHtml(n.color || 'slate')}">
       <div class="card-header">
         <div>
           <h2 class="card-title">${escapeHtml(n.title)}</h2>
-          <div class="item-meta">
-            <span class="chip">${escapeHtml(n.tag || 'General')}</span>
-            ${n.pinned ? '<span class="chip chip-brand">Pinned</span>' : ''}
+          <div class="toolbar-group" style="margin-top:0.35rem;">
+            <span class="pill">${escapeHtml(n.tag || 'General')}</span>
+            ${n.pinned ? '<span class="pill pill-info">Pinned</span>' : ''}
           </div>
         </div>
-        <div class="item-actions">
+        <div class="toolbar-group">
           <button type="button" class="icon-btn" data-edit-entity="notes" data-id="${escapeHtml(n.id)}" aria-label="Edit note">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
           </button>
           <button type="button" class="icon-btn" data-delete-entity="notes" data-id="${escapeHtml(n.id)}" aria-label="Delete note">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
           </button>
         </div>
       </div>
       <div class="markdown-body" data-note-preview="${escapeHtml(n.id)}"></div>
     </article>
-  `).join('') || '<div class="empty-state">No notes yet. Create your first Markdown note!</div>';
+  `).join('') || '<div class="empty-state">No notes yet. Click "+ New note" to create one.</div>';
 
   return `${toolbar}<div class="notes-grid">${cards}</div>`;
 }
@@ -444,7 +602,6 @@ function buildBookmarksHtml(store, uiState) {
         <label for="bookmark-search-input" class="visually-hidden">Search bookmarks</label>
         <input type="search" id="bookmark-search-input" value="${escapeHtml(uiState.bookmarkSearch || '')}" placeholder="Search bookmarks…">
       </search>
-      <button type="button" class="btn btn-primary btn-sm" data-action="new-bookmark">+ Add Bookmark</button>
     </div>
   `;
 
@@ -452,25 +609,25 @@ function buildBookmarksHtml(store, uiState) {
     const host = getHostname(b.url);
     return `
       <article class="bookmark-card">
-        <div class="bookmark-head">
-          <div class="bookmark-avatar" aria-hidden="true">${escapeHtml(host.slice(0, 2).toUpperCase())}</div>
-          <div class="item-body">
+        <div class="row-leading">
+          <span class="user-avatar" aria-hidden="true">${escapeHtml(host.slice(0, 2).toUpperCase())}</span>
+          <div class="row-text">
             <a class="bookmark-link" href="${safeUrl(b.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(b.title)}</a>
-            <span class="item-meta">${escapeHtml(host)}</span>
+            <span class="row-sub">${escapeHtml(host)}</span>
           </div>
         </div>
-        ${b.description ? `<p class="item-desc">${escapeHtml(b.description)}</p>` : ''}
+        ${b.description ? `<p class="row-sub">${escapeHtml(b.description)}</p>` : ''}
         <div class="card-header">
-          <div class="item-meta">
-            <span class="chip">${escapeHtml(b.category || 'Tools')}</span>
-            ${b.pinned ? '<span class="chip chip-brand">Pinned</span>' : ''}
+          <div class="toolbar-group">
+            <span class="pill">${escapeHtml(b.category || 'Tools')}</span>
+            ${b.pinned ? '<span class="pill pill-info">Pinned</span>' : ''}
           </div>
-          <div class="item-actions">
+          <div class="toolbar-group">
             <button type="button" class="icon-btn" data-edit-entity="bookmarks" data-id="${escapeHtml(b.id)}" aria-label="Edit bookmark">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
             </button>
             <button type="button" class="icon-btn" data-delete-entity="bookmarks" data-id="${escapeHtml(b.id)}" aria-label="Delete bookmark">
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
             </button>
           </div>
         </div>
@@ -495,7 +652,7 @@ function getLast7Days() {
 }
 
 function buildFocusHtml(store, timerState) {
-  const radius = 96;
+  const radius = 92;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference * (1 - (timerState.progress || 0));
   const days = getLast7Days();
@@ -504,10 +661,10 @@ function buildFocusHtml(store, timerState) {
     const completed = Array.isArray(h.completedDates) ? h.completedDates : [];
     const weekCount = days.filter((d) => completed.includes(d.iso)).length;
     return `
-      <li class="item-row">
-        <div class="item-body">
-          <span class="item-title">${escapeHtml(h.name)}</span>
-          <span class="item-meta">${weekCount}/${Number(h.targetPerWeek || 5)} this week</span>
+      <li class="divided-row">
+        <div class="row-text" style="flex:1;">
+          <span class="row-title">${escapeHtml(h.name)}</span>
+          <span class="row-sub">${weekCount}/${Number(h.targetPerWeek || 5)} days this week</span>
           <div class="habit-days">
             ${days.map((d) => {
               const checked = completed.includes(d.iso);
@@ -515,12 +672,12 @@ function buildFocusHtml(store, timerState) {
             }).join('')}
           </div>
         </div>
-        <div class="item-actions">
+        <div class="toolbar-group">
           <button type="button" class="icon-btn" data-edit-entity="habits" data-id="${escapeHtml(h.id)}" aria-label="Edit habit">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
           </button>
           <button type="button" class="icon-btn" data-delete-entity="habits" data-id="${escapeHtml(h.id)}" aria-label="Delete habit">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
           </button>
         </div>
       </li>
@@ -528,18 +685,19 @@ function buildFocusHtml(store, timerState) {
   }).join('') || '<div class="empty-state">Add your first daily habit to track streaks.</div>';
 
   const recentLogs = store.data.focusLogs.slice(0, 6).map((log) => `
-    <li class="item-row">
-      <div class="item-body">
-        <span class="item-title">${escapeHtml(log.taskTitle || 'Deep Focus')}</span>
-        <span class="item-meta">${Number(log.minutes || 25)} min • ${formatDateTime(log.completedAt, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+    <li class="divided-row">
+      <div class="row-text">
+        <span class="row-title">${escapeHtml(log.taskTitle || 'Deep Focus')}</span>
+        <span class="row-sub">${Number(log.minutes || 25)} min</span>
       </div>
+      <span class="row-time-meta">${formatDateTime(log.completedAt, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
     </li>
   `).join('') || '<div class="empty-state">Complete a focus session to log it to your Google Sheet.</div>';
 
   return `
-    <div class="bento-grid">
-      <section class="card timer-card span-5" aria-labelledby="timer-heading">
-        <h2 id="timer-heading" class="card-title">Focus Timer</h2>
+    <div class="workspace-split">
+      <section class="card timer-card" aria-labelledby="timer-heading">
+        <h2 id="timer-heading" class="card-title">Focus timer</h2>
         <div class="toolbar-group">
           ${Object.entries(TIMER_PRESETS).map(([key, p]) => `
             <button type="button" class="btn btn-sm ${timerState.mode === key ? 'btn-primary' : 'btn-secondary'}" data-timer-mode="${key}">${escapeHtml(p.label)}</button>
@@ -547,9 +705,9 @@ function buildFocusHtml(store, timerState) {
         </div>
 
         <div class="timer-ring-wrap">
-          <svg class="timer-svg" viewBox="0 0 220 220" aria-hidden="true">
-            <circle class="timer-track" cx="110" cy="110" r="${radius}"></circle>
-            <circle class="timer-progress" id="timer-progress-circle" cx="110" cy="110" r="${radius}" stroke-dasharray="${circumference}" stroke-dashoffset="${offset}"></circle>
+          <svg class="timer-svg" viewBox="0 0 210 210" aria-hidden="true">
+            <circle class="timer-track" cx="105" cy="105" r="${radius}"></circle>
+            <circle class="timer-progress" id="timer-progress-circle" cx="105" cy="105" r="${radius}" stroke-dasharray="${circumference}" stroke-dashoffset="${offset}"></circle>
           </svg>
           <div class="timer-readout">
             <span class="timer-clock" id="timer-clock-display">${formatClock(timerState.remainingSeconds)}</span>
@@ -569,16 +727,20 @@ function buildFocusHtml(store, timerState) {
         </div>
       </section>
 
-      <section class="card span-7" aria-labelledby="habits-heading">
-        <div class="card-header">
-          <h2 id="habits-heading" class="card-title">Daily Habit Tracker (Last 7 Days)</h2>
-          <button type="button" class="btn btn-primary btn-sm" data-action="new-habit">+ Add Habit</button>
-        </div>
-        <ul class="item-list">${habitsHtml}</ul>
+      <div class="stack-col">
+        <section class="card" aria-labelledby="habits-heading">
+          <div class="card-header">
+            <h2 id="habits-heading" class="card-title">Daily habits (7 days)</h2>
+            <button type="button" class="btn btn-secondary btn-sm" data-action="new-habit">Add</button>
+          </div>
+          <ul class="divided-list">${habitsHtml}</ul>
+        </section>
 
-        <h3 class="card-title" style="margin-top:0.5rem;">Recent Focus Logs</h3>
-        <ul class="item-list">${recentLogs}</ul>
-      </section>
+        <section class="card" aria-labelledby="focus-logs-heading">
+          <h2 id="focus-logs-heading" class="card-title">Recent focus sessions</h2>
+          <ul class="divided-list">${recentLogs}</ul>
+        </section>
+      </div>
     </div>
   `;
 }
@@ -587,66 +749,62 @@ function buildGoogleHubHtml(store, uiState) {
   const cal = store.meta.googleHub?.calendar || { ok: false, events: [] };
   const gmail = store.meta.googleHub?.gmail || { ok: false, unreadCount: 0, threads: [] };
   const onlyUnread = Boolean(uiState.gmailUnreadOnly);
-
   const threads = (gmail.threads || []).filter((t) => !onlyUnread || t.isUnread);
 
   return `
-    <div class="view-toolbar">
-      <div class="toolbar-group">
-        ${store.meta.ownerEmail ? `<span class="chip chip-brand">${escapeHtml(store.meta.ownerEmail)}</span>` : ''}
-        ${store.meta.sheetUrl ? `<a class="btn btn-secondary btn-sm" href="${safeUrl(store.meta.sheetUrl)}" target="_blank" rel="noopener noreferrer">Open Google Sheet DB</a>` : ''}
-      </div>
-      <div class="toolbar-group">
-        <button type="button" class="btn btn-primary btn-sm" data-action="sync-now">Refresh Google Data</button>
-      </div>
-    </div>
-
-    <div class="bento-grid">
-      <section class="card span-6" aria-labelledby="hub-cal-heading">
+    <div class="workspace-split">
+      <section class="card" aria-labelledby="hub-gmail-heading">
         <div class="card-header">
-          <h2 id="hub-cal-heading" class="card-title">Google Calendar (Next 7 Days)</h2>
-          <span class="chip">${cal.events?.length || 0} events</span>
-        </div>
-        ${!cal.ok && cal.error ? `<div class="empty-state">${escapeHtml(cal.error)}</div>` : ''}
-        <ul class="item-list">
-          ${(cal.events || []).map((ev) => `
-            <li class="item-row">
-              <div class="item-body">
-                <span class="item-title">${escapeHtml(ev.title)}</span>
-                ${ev.description ? `<p class="item-desc">${escapeHtml(ev.description)}</p>` : ''}
-                <span class="item-meta">
-                  <span class="chip chip-brand">${ev.isAllDay ? 'All Day' : `${formatDateTime(ev.start, { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`}</span>
-                  ${ev.location ? `<span>${escapeHtml(ev.location)}</span>` : ''}
-                </span>
-              </div>
-            </li>
-          `).join('') || (cal.ok ? '<div class="empty-state">Your schedule is clear for the next 7 days.</div>' : '')}
-        </ul>
-      </section>
-
-      <section class="card span-6" aria-labelledby="hub-gmail-heading">
-        <div class="card-header">
-          <h2 id="hub-gmail-heading" class="card-title">Gmail Inbox Digest (${gmail.unreadCount || 0} unread)</h2>
+          <div>
+            <h2 id="hub-gmail-heading" class="card-title">Gmail inbox digest</h2>
+            <p class="card-subtitle">${gmail.unreadCount || 0} unread in primary inbox</p>
+          </div>
           <button type="button" class="btn btn-secondary btn-sm" data-toggle-gmail-unread>
             ${onlyUnread ? 'Show All' : 'Unread Only'}
           </button>
         </div>
         ${!gmail.ok && gmail.error ? `<div class="empty-state">${escapeHtml(gmail.error)}</div>` : ''}
-        <ul class="item-list">
+        <ul class="divided-list">
           ${threads.map((m) => `
-            <li class="item-row">
-              <div class="item-body">
+            <li class="divided-row">
+              <div class="row-text" style="flex:1;">
                 <a class="bookmark-link" href="${safeUrl(m.gmailUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.subject)}</a>
-                <span class="item-meta">
-                  <strong>${escapeHtml(m.from)}</strong>
-                  <span>• ${formatDateTime(m.date, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-                  ${m.isUnread ? '<span class="chip chip-brand">Unread</span>' : ''}
-                </span>
-                ${m.snippet ? `<p class="item-desc">${escapeHtml(m.snippet)}</p>` : ''}
+                <span class="row-sub">${escapeHtml(m.from)}</span>
+                ${m.snippet ? `<span class="row-sub">${escapeHtml(m.snippet)}</span>` : ''}
+              </div>
+              <div class="toolbar-group">
+                ${m.isUnread ? '<span class="pill pill-info">Unread</span>' : ''}
+                <span class="row-time-meta">${formatDateTime(m.date, { month: 'short', day: 'numeric' })}</span>
               </div>
             </li>
           `).join('') || (gmail.ok ? '<div class="empty-state">No matching inbox threads.</div>' : '')}
         </ul>
+      </section>
+
+      <section class="card" aria-labelledby="hub-cal-heading">
+        <div class="card-header">
+          <div>
+            <h2 id="hub-cal-heading" class="card-title">Google Calendar</h2>
+            <p class="card-subtitle">Next 7 days • ${cal.events?.length || 0} events</p>
+          </div>
+          ${store.meta.sheetUrl ? `<a class="btn btn-secondary btn-sm" href="${safeUrl(store.meta.sheetUrl)}" target="_blank" rel="noopener noreferrer">Sheet DB</a>` : ''}
+        </div>
+        ${!cal.ok && cal.error ? `<div class="empty-state">${escapeHtml(cal.error)}</div>` : ''}
+        <div style="display:flex; flex-direction:column; gap:0.65rem;">
+          ${(cal.events || []).map((ev, idx) => `
+            <div class="meeting-row">
+              <div class="meeting-time">
+                <strong>${ev.isAllDay ? 'All day' : formatDateTime(ev.start, { hour: '2-digit', minute: '2-digit' })}</strong>
+                <span>${formatDateTime(ev.start, { weekday: 'short', month: 'short', day: 'numeric' })}</span>
+              </div>
+              <span class="meeting-accent ${idx % 2 === 1 ? 'is-amber' : ''}" aria-hidden="true"></span>
+              <div class="row-text" style="flex:1;">
+                <span class="row-title">${escapeHtml(ev.title)}</span>
+                <span class="row-sub">${escapeHtml(ev.location || ev.description || 'Calendar event')}</span>
+              </div>
+            </div>
+          `).join('') || (cal.ok ? '<div class="empty-state">Your schedule is clear for the next 7 days.</div>' : '')}
+        </div>
       </section>
     </div>
   `;

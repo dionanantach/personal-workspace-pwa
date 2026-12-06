@@ -10,10 +10,10 @@
         localStorage.getItem('color-scheme') ?? 'light dark';
     } catch {}
   </script>
-  <meta name="theme-color" content="#4f46e5">
+  <meta name="theme-color" content="#141414">
   <meta name="description" content="Personal productivity workspace PWA powered by Google Apps Script, Google Sheets, Calendar, and Gmail.">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <title>Personal Workspace</title>
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
@@ -27,23 +27,58 @@
   <dialog class="Drawer" id="mobile-drawer" aria-label="Workspace navigation">
     <div class="Drawer-scroller">
       <nav class="Drawer-sheet" aria-label="Mobile menu">
-        <div class="drawer-header">
+        <div class="sidebar-top-bar">
           <div class="brand-lockup">
-            <img src="./icons/icon.svg" alt="" width="32" height="32" class="brand-icon">
-            <div>
-              <span class="brand-name" data-brand-title>Personal Workspace</span>
-              <span class="brand-sub" data-brand-owner>Dion Ananta</span>
-            </div>
+            <span class="brand-mark" aria-hidden="true">W</span>
+            <span class="brand-name" data-brand-title>Workspace</span>
           </div>
-          <button type="button" id="drawer-close" class="icon-btn" aria-label="Close navigation menu" autofocus>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          <button type="button" id="drawer-close" class="icon-btn-ghost" aria-label="Close navigation menu" autofocus>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
           </button>
         </div>
-        <ul class="nav-list" data-nav-list></ul>
-        <div class="sidebar-footer">
-          <button type="button" class="btn btn-secondary btn-full" data-action="open-settings">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
-            <span>Settings &amp; Sync</span>
+
+        <div class="sidebar-body">
+          <div class="sidebar-section">
+            <span class="sidebar-section-label">Quick Actions</span>
+            <button type="button" class="sidebar-search-btn" data-action="open-command">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              <span>Search</span>
+              <kbd>⌘</kbd>
+            </button>
+          </div>
+
+          <div class="sidebar-section">
+            <span class="sidebar-section-label">Menu</span>
+            <ul class="nav-list" data-nav-list></ul>
+          </div>
+
+          <div class="sidebar-section">
+            <span class="sidebar-section-label">System &amp; Sync</span>
+            <ul class="nav-list">
+              <li>
+                <button type="button" class="nav-btn" data-action="sync-now">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                  <span>Sync with Google</span>
+                </button>
+              </li>
+              <li>
+                <button type="button" class="nav-btn" data-action="open-settings">
+                  <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+                  <span>Settings</span>
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="sidebar-user-card">
+          <div class="user-avatar" data-user-initials>DA</div>
+          <div class="user-meta">
+            <span class="user-name" data-brand-owner>Dion Ananta</span>
+            <span class="user-sub" data-user-email>Offline / Local</span>
+          </div>
+          <button type="button" class="icon-btn-ghost" data-action="open-settings" aria-label="Account and sync settings">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
           </button>
         </div>
       </nav>
@@ -53,78 +88,104 @@
   <div class="app-shell">
     <!-- Desktop Persistent Sidebar -->
     <aside class="sidebar" aria-label="Workspace navigation">
-      <div class="brand-lockup">
-        <img src="./icons/icon.svg" alt="" width="36" height="36" class="brand-icon">
-        <div class="brand-text">
-          <span class="brand-name" data-brand-title>Personal Workspace</span>
-          <span class="brand-sub" data-brand-owner>Dion Ananta</span>
+      <div class="sidebar-top-bar">
+        <div class="brand-lockup">
+          <span class="brand-mark" aria-hidden="true">W</span>
+          <span class="brand-name" data-brand-title>Workspace</span>
+        </div>
+        <button type="button" class="icon-btn-ghost" data-action="open-settings" title="Workspace Settings" aria-label="Open workspace settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg>
+        </button>
+      </div>
+
+      <div class="sidebar-body">
+        <div class="sidebar-section">
+          <span class="sidebar-section-label">Quick Actions</span>
+          <button type="button" class="sidebar-search-btn" data-action="open-command">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span>Search</span>
+            <kbd>⌘</kbd>
+          </button>
+        </div>
+
+        <nav class="sidebar-section" aria-label="Main sections">
+          <span class="sidebar-section-label">Menu</span>
+          <ul class="nav-list" data-nav-list></ul>
+        </nav>
+
+        <div class="sidebar-section">
+          <span class="sidebar-section-label">Workspace &amp; Sync</span>
+          <ul class="nav-list">
+            <li>
+              <button type="button" class="nav-btn" data-action="sync-now">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+                <span>Sync with Google</span>
+              </button>
+            </li>
+            <li>
+              <button type="button" class="nav-btn" data-action="open-settings">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+                <span>Settings</span>
+              </button>
+            </li>
+          </ul>
         </div>
       </div>
 
-      <button type="button" class="command-trigger" data-action="open-command">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-        <span>Quick Search…</span>
-        <kbd>⌘K</kbd>
-      </button>
-
-      <nav aria-label="Main sections">
-        <ul class="nav-list" data-nav-list></ul>
-      </nav>
-
-      <div class="sidebar-footer">
-        <div class="sync-pill" id="sidebar-sync-pill" role="status" aria-live="polite">
-          <span class="status-dot" aria-hidden="true"></span>
-          <span class="sync-label">Local Mode</span>
+      <div class="sidebar-user-card">
+        <div class="user-avatar" data-user-initials>DA</div>
+        <div class="user-meta">
+          <span class="user-name" data-brand-owner>Dion Ananta</span>
+          <span class="user-sub" data-user-email>Local Mode</span>
         </div>
-        <div class="sidebar-actions-row">
-          <button type="button" class="btn btn-secondary btn-sm" data-action="sync-now" title="Sync with Apps Script">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-            <span>Sync</span>
-          </button>
-          <button type="button" class="btn btn-secondary btn-sm" data-action="open-settings">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
-            <span>Settings</span>
-          </button>
-        </div>
+        <button type="button" class="icon-btn-ghost" data-action="open-settings" aria-label="Account and sync settings">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+        </button>
       </div>
     </aside>
 
-    <!-- Main Workspace Area -->
+    <!-- Main Column -->
     <div class="main-column">
       <header class="topbar">
         <div class="topbar-left">
-          <button type="button" id="drawer-open" class="icon-btn mobile-only" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobile-drawer">
+          <button type="button" id="drawer-open" class="icon-btn-ghost mobile-only" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobile-drawer">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="18" y2="18"/></svg>
           </button>
-          <div>
-            <h1 id="view-title" class="view-title">Overview</h1>
-            <p id="view-subtitle" class="view-subtitle">Your personal command center</p>
+          <div class="breadcrumb" aria-label="Breadcrumb">
+            <span class="breadcrumb-root" data-brand-title>Personal Workspace</span>
+            <span class="breadcrumb-sep" aria-hidden="true">/</span>
+            <span class="breadcrumb-current" id="breadcrumb-view">Overview</span>
           </div>
         </div>
 
+        <div class="topbar-center">
+          <button type="button" class="topbar-search-pill" data-action="open-command">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <span>Search or press '/' for commands</span>
+          </button>
+        </div>
+
         <div class="topbar-actions">
-          <button type="button" class="icon-btn mobile-only" data-action="open-command" aria-label="Search workspace">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-          </button>
-
           <button type="button" id="install-pwa-btn" class="btn btn-secondary btn-sm" hidden>
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-            <span>Install App</span>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+            <span>Install</span>
           </button>
 
-          <button type="button" id="theme-quick-toggle" class="icon-btn" aria-label="Toggle color theme">
+          <button type="button" class="sync-pill" id="sidebar-sync-pill" data-action="sync-now" title="Click to sync with Google Apps Script">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span class="sync-label">Local</span>
+          </button>
+
+          <button type="button" id="theme-quick-toggle" class="icon-btn-ghost" aria-label="Toggle color theme">
             <span class="theme-icon-light" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
             </span>
             <span class="theme-icon-dark" aria-hidden="true">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
             </span>
           </button>
 
-          <button type="button" id="primary-cta-btn" class="btn btn-primary btn-sm" data-action="new-task">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-            <span>New Task</span>
-          </button>
+          <button type="button" class="user-avatar user-avatar-btn" data-action="open-settings" data-user-initials aria-label="Open settings">DA</button>
         </div>
       </header>
 
@@ -135,23 +196,23 @@
   <!-- Mobile Bottom Navigation -->
   <nav class="mobile-bottom-nav" aria-label="Quick tabs">
     <button type="button" class="bottom-nav-item" data-view-target="overview">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
       <span>Home</span>
     </button>
     <button type="button" class="bottom-nav-item" data-view-target="tasks">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
       <span>Tasks</span>
     </button>
     <button type="button" class="bottom-nav-item" data-view-target="notes">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/></svg>
       <span>Notes</span>
     </button>
     <button type="button" class="bottom-nav-item" data-view-target="focus">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
       <span>Focus</span>
     </button>
     <button type="button" class="bottom-nav-item" data-view-target="google">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
       <span>Google</span>
     </button>
   </nav>
@@ -164,19 +225,19 @@
     <form id="task-form" class="modal-form" novalidate>
       <div class="modal-header">
         <h1 id="task-dialog-title" class="modal-title">New Task</h1>
-        <button type="button" class="icon-btn" data-close-dialog="task-dialog" aria-label="Close dialog">
+        <button type="button" class="icon-btn-ghost" data-close-dialog="task-dialog" aria-label="Close dialog">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
       <input type="hidden" name="id" id="task-id">
       <div class="form-field">
         <label for="task-title">Task Title <span aria-hidden="true">*</span></label>
-        <input type="text" id="task-title" name="title" required maxlength="140" enterkeyhint="next" autofocus placeholder="e.g., Ship PWA update">
+        <input type="text" id="task-title" name="title" required maxlength="140" enterkeyhint="next" autofocus placeholder="e.g., Review weekly priorities">
         <span class="field-error" id="task-title-error"></span>
       </div>
       <div class="form-field">
         <label for="task-desc">Description</label>
-        <textarea id="task-desc" name="description" rows="3" placeholder="Add context, links, or checklist notes…"></textarea>
+        <textarea id="task-desc" name="description" rows="3" placeholder="Add context, links, or notes…"></textarea>
       </div>
       <div class="form-row-2">
         <div class="form-field">
@@ -224,7 +285,7 @@
     <form id="note-form" class="modal-form" novalidate>
       <div class="modal-header">
         <h1 id="note-dialog-title" class="modal-title">New Note</h1>
-        <button type="button" class="icon-btn" data-close-dialog="note-dialog" aria-label="Close dialog">
+        <button type="button" class="icon-btn-ghost" data-close-dialog="note-dialog" aria-label="Close dialog">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -242,11 +303,11 @@
         <div class="form-field">
           <label for="note-color">Accent</label>
           <select id="note-color" name="color">
-            <option value="indigo">Indigo</option>
+            <option value="slate">Neutral</option>
+            <option value="indigo">Blue</option>
             <option value="emerald">Emerald</option>
             <option value="amber">Amber</option>
             <option value="rose">Rose</option>
-            <option value="slate">Neutral</option>
           </select>
         </div>
       </div>
@@ -257,7 +318,7 @@
       </div>
       <div class="checkbox-row">
         <input type="checkbox" id="note-pinned" name="pinned">
-        <label for="note-pinned">Pin this note to Dashboard</label>
+        <label for="note-pinned">Pin this note to Overview</label>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-close-dialog="note-dialog">Cancel</button>
@@ -271,14 +332,14 @@
     <form id="bookmark-form" class="modal-form" novalidate>
       <div class="modal-header">
         <h1 id="bookmark-dialog-title" class="modal-title">Add Bookmark</h1>
-        <button type="button" class="icon-btn" data-close-dialog="bookmark-dialog" aria-label="Close dialog">
+        <button type="button" class="icon-btn-ghost" data-close-dialog="bookmark-dialog" aria-label="Close dialog">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
       <input type="hidden" name="id" id="bookmark-id">
       <div class="form-field">
         <label for="bookmark-title">Label <span aria-hidden="true">*</span></label>
-        <input type="text" id="bookmark-title" name="title" required maxlength="100" enterkeyhint="next" autofocus placeholder="e.g., Cloud Console">
+        <input type="text" id="bookmark-title" name="title" required maxlength="100" enterkeyhint="next" autofocus placeholder="e.g., Google Sheet DB">
         <span class="field-error" id="bookmark-title-error"></span>
       </div>
       <div class="form-field">
@@ -296,7 +357,7 @@
       </div>
       <div class="checkbox-row">
         <input type="checkbox" id="bookmark-pinned" name="pinned">
-        <label for="bookmark-pinned">Pin to Quick Launch</label>
+        <label for="bookmark-pinned">Pin to Quick Links</label>
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-secondary" data-close-dialog="bookmark-dialog">Cancel</button>
@@ -310,7 +371,7 @@
     <form id="habit-form" class="modal-form" novalidate>
       <div class="modal-header">
         <h1 id="habit-dialog-title" class="modal-title">New Habit</h1>
-        <button type="button" class="icon-btn" data-close-dialog="habit-dialog" aria-label="Close dialog">
+        <button type="button" class="icon-btn-ghost" data-close-dialog="habit-dialog" aria-label="Close dialog">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -329,7 +390,7 @@
           <label for="habit-color">Color</label>
           <select id="habit-color" name="color">
             <option value="emerald">Emerald</option>
-            <option value="indigo">Indigo</option>
+            <option value="indigo">Blue</option>
             <option value="amber">Amber</option>
             <option value="rose">Rose</option>
           </select>
@@ -347,7 +408,7 @@
     <form id="settings-form" class="modal-form" novalidate>
       <div class="modal-header">
         <h1 id="settings-dialog-title" class="modal-title">Workspace Settings &amp; Sync</h1>
-        <button type="button" class="icon-btn" data-close-dialog="settings-dialog" aria-label="Close settings">
+        <button type="button" class="icon-btn-ghost" data-close-dialog="settings-dialog" aria-label="Close settings">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
@@ -433,9 +494,9 @@
       <h1 id="command-title" class="visually-hidden">Command Palette</h1>
       <search>
         <form id="command-search-form" class="command-input-wrap">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
           <input type="search" id="command-input" placeholder="Search tasks, notes, bookmarks, or run actions…" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" autofocus>
-          <button type="button" class="icon-btn" data-close-dialog="command-dialog" aria-label="Close search">
+          <button type="button" class="icon-btn-ghost" data-close-dialog="command-dialog" aria-label="Close search">
             <kbd>Esc</kbd>
           </button>
         </form>
